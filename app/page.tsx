@@ -21,9 +21,11 @@ import {
   Play,
   SendHorizontal,
   Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import { activities, defaultProfile, isTest, lessons, subjects, type Result } from "./data";
-import { Account, Dialog, LessonView, Performance, Quiz, Tutor } from "./screens";
+import { Dialog } from "./dialog";
+import { Account, LessonView, Performance, Quiz, Tutor } from "./screens";
 
 const nav = [
   { label: "Home", icon: House },
@@ -33,8 +35,18 @@ const nav = [
   { label: "AI Tutor", icon: Sparkles },
 ];
 const actions = [NotebookPen, CirclePlay, FileText, ClipboardCheck, NotebookPen, CirclePlay];
-type Panel =
-  "profile" | "alerts" | "saved" | "subject" | "lesson" | "quiz" | "stats" | "recommendations";
+const panelTitles = {
+  profile: "Profile and settings",
+  alerts: "Notifications",
+  saved: "Saved lessons",
+  subject: "Chapters",
+  lesson: "Lesson",
+  quiz: "Practice test",
+  stats: "Achievements",
+  recommendations: "Recommended for you",
+  filter: "Filter by subject",
+};
+type Panel = keyof typeof panelTitles;
 const initial = {
   profile: defaultProfile,
   saved: [] as number[],
@@ -51,7 +63,15 @@ const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
 
 export default function Home() {
   const [tab, setTab] = useState(0);
-  const [panel, open] = useState<Panel | null>(null);
+  const [panels, setPanels] = useState<Panel[]>([]);
+  const panel = panels.at(-1);
+  function open(next: Panel | null) {
+    setPanels((stack) => {
+      if (!next) return [];
+      const index = stack.indexOf(next);
+      return index < 0 ? [...stack, next] : stack.slice(0, index + 1);
+    });
+  }
   const [selected, select] = useState(0);
   const [subject, setSubject] = useState(0);
   const [data, setData] = useState(initial);
@@ -60,6 +80,24 @@ export default function Home() {
   const [filter, setFilter] = useState(-1);
   const [prompt, setPrompt] = useState("");
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    // Some mobile browsers pan the visual viewport above the software keyboard.
+    function syncViewport() {
+      if (!viewport || viewport.scale !== 1) return;
+      const root = document.documentElement;
+      root.style.setProperty("--visible-height", viewport.height + "px");
+      root.style.setProperty("--visible-top", viewport.offsetTop + "px");
+    }
+    syncViewport();
+    viewport.addEventListener("resize", syncViewport);
+    viewport.addEventListener("scroll", syncViewport);
+    return () => {
+      viewport.removeEventListener("resize", syncViewport);
+      viewport.removeEventListener("scroll", syncViewport);
+    };
+  }, []);
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       try {
@@ -455,13 +493,20 @@ export default function Home() {
                 <h2>All lessons</h2>
               </>
             ) : (
-              <div className="chips">
-                {["All subjects", ...subjects.map((s) => s.name)].map((s, i) => (
-                  <button key={s} aria-pressed={filter === i - 1} onClick={() => setFilter(i - 1)}>
-                    {s}
-                  </button>
-                ))}
-              </div>
+              <>
+                <button className="mobileOnly filterTrigger" onClick={() => open("filter")}>
+                  <SlidersHorizontal size={19} />
+                  {subjects[filter]?.name ?? "All subjects"}
+                  <ChevronDown size={18} />
+                </button>
+                <div className="chips desktopFilter">
+                  {["All subjects", ...subjects.map((s) => s.name)].map((s, i) => (
+                    <button key={s} aria-pressed={filter === i - 1} onClick={() => setFilter(i - 1)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
             <div className="resources">
               {lessons.map((l, i) => (filter === -1 || filter === l.subject) && resource(i, tab === 2))}
@@ -474,11 +519,54 @@ export default function Home() {
         {tab === 4 && <Tutor prompt={prompt} onPractice={(i) => show(i, true)} />}
       </main>
       {panel && (
-        <Dialog key={panel} close={() => open(null)}>
+        <Dialog
+          key={panel}
+          label={panelTitles[panel]}
+          close={() => open(null)}
+          back={panels.length > 1 ? () => setPanels((stack) => stack.slice(0, -1)) : undefined}
+        >
+          {panel === "filter" && (
+            <>
+              <h2>Filter by subject</h2>
+              {["All subjects", ...subjects.map((s) => s.name)].map((name, i) => (
+                <button
+                  key={name}
+                  className="filterChoice"
+                  aria-pressed={filter === i - 1}
+                  onClick={() => {
+                    setFilter(i - 1);
+                    open(null);
+                  }}
+                >
+                  {i === 0 ? (
+                    <span className="tile social">
+                      <BookOpen size={21} />
+                    </span>
+                  ) : (
+                    <Image src={"/" + subjects[i - 1].art + ".webp"} width={40} height={40} alt="" />
+                  )}
+                  {name}
+                  {filter === i - 1 && <Check size={20} />}
+                </button>
+              ))}
+            </>
+          )}
+
           {panel === "subject" && (
             <>
-              <h2>{subjects[subject].name}</h2>
-              <p>Class {profile.grade} · Sample chapters</p>
+              <div className={"sheetSubject " + subjects[subject].art}>
+                <Image
+                  className="mobileOnly"
+                  src={"/" + subjects[subject].art + ".webp"}
+                  width={64}
+                  height={64}
+                  alt=""
+                />
+                <div>
+                  <h2>{subjects[subject].name}</h2>
+                  <p>Class {profile.grade} · Sample chapters</p>
+                </div>
+              </div>
               {lessons.map(
                 (l, i) =>
                   l.subject === subject && (
@@ -504,14 +592,34 @@ export default function Home() {
               }}
             />
           )}
-          {panel === "quiz" && <Quiz index={selected} finish={finish} review={() => open("lesson")} />}
+          {panel === "quiz" && (
+            <Quiz
+              index={selected}
+              finish={finish}
+              review={() =>
+                setPanels((stack) => [...stack.filter((p) => p !== "quiz" && p !== "lesson"), "lesson"])
+              }
+            />
+          )}
           {panel === "saved" && (
             <>
               <h2>Saved lessons</h2>
               {saved.length ? (
                 saved.map((i) => resource(i))
               ) : (
-                <p>Tap the bookmark on any lesson to save it here.</p>
+                <>
+                  <Image
+                    className="mobileOnly welcome"
+                    src="/notes.webp"
+                    width={105}
+                    height={105}
+                    alt=""
+                  />
+                  <p>Tap the bookmark on any lesson to save it here.</p>
+                  <button className="primary mobileOnly" onClick={() => go(1)}>
+                    Browse subjects <ArrowRight size={18} />
+                  </button>
+                </>
               )}
             </>
           )}

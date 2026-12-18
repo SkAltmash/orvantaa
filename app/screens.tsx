@@ -97,9 +97,9 @@ export function Quiz({
   const questionTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const inner = questionTitle.current?.closest(".inner");
-    inner?.scrollTo(0,0);
-    inner?.closest("dialog")?.scrollTo(0,0);
-  }, [submitted,num]);
+    inner?.scrollTo(0, 0);
+    inner?.closest("dialog")?.scrollTo(0, 0);
+  }, [submitted, num]);
   const score = l.questions.filter((q, i) => answers[i] === q[2]).length;
   useEffect(() => {
     if (submitted) return;
@@ -371,6 +371,14 @@ export function Tutor({ prompt, onPractice }: { prompt: string; onPractice: (i: 
   const thread = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useEffect(() => {
+    const element = thread.current!;
+    const observer = new ResizeObserver(() => {
+      if (follow.current) element.scrollTop = element.scrollHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
     if (!latest || !busy) return;
     const previous = latest.words[visible - 1];
     const delay =
@@ -394,7 +402,9 @@ export function Tutor({ prompt, onPractice }: { prompt: string; onPractice: (i: 
     <section className={"tutorPage page" + (latest ? " chatting" : "")}>
       <Image src="/tutor.webp" width={118} height={118} alt="" />
       <h1>Ask AI Tutor</h1>
-      <p className="tutorInfo">Try a sample topic. This demo uses prepared answers and keeps attachments on your device.</p>
+      <p className="tutorInfo">
+        Try a sample topic. This demo uses prepared answers and keeps attachments on your device.
+      </p>
       <div
         className="thread"
         ref={thread}
@@ -427,12 +437,23 @@ export function Tutor({ prompt, onPractice }: { prompt: string; onPractice: (i: 
       )}
       <form
         className="compose"
+        onMouseDown={(event) => {
+          // Keep the keyboard and send control in place until the tap completes.
+          if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           send([attachment, draft].filter(Boolean).join(" — "));
         }}
       >
-        <button type="button" className="icon mobileOnly" aria-label="Add attachment" onClick={()=>setAdding(true)}><Paperclip/></button>
+        <button
+          type="button"
+          className="icon mobileOnly"
+          aria-label="Add attachment"
+          onClick={() => setAdding(true)}
+        >
+          <Paperclip />
+        </button>
         <label className="icon desktopAttach" title="Attach an image or document">
           <Paperclip />
           <input
@@ -491,27 +512,39 @@ export function Tutor({ prompt, onPractice }: { prompt: string; onPractice: (i: 
             setVisible(0);
           }}
         >
-          <Trash2 size={18} className="mobileOnly"/><span>Clear chat</span>
+          <Trash2 size={18} className="mobileOnly" />
+          <span>Clear chat</span>
         </button>
       )}
       {adding && (
-        <Dialog label="Add attachment" close={()=>setAdding(false)}>
+        <Dialog label="Add attachment" close={() => setAdding(false)}>
           <h2>Add attachment</h2>
           <p>Only the file name is used in this demo.</p>
           {[
-            { label: "Take a photo", accept: "image/*", icon: Camera, tone:"math" },
-            { label: "Photo library", accept: "image/*", icon: ImageIcon, tone:"science" },
-            { label: "Choose document", accept: ".pdf,.doc,.docx", icon: FileText, tone:"social" },
-          ].map(({label, accept, icon:Icon, tone}, i) =>
+            { label: "Take a photo", accept: "image/*", icon: Camera, tone: "math" },
+            { label: "Photo library", accept: "image/*", icon: ImageIcon, tone: "science" },
+            { label: "Choose document", accept: ".pdf,.doc,.docx", icon: FileText, tone: "social" },
+          ].map(({ label, accept, icon: Icon, tone }, i) => (
             <label className="fileChoice" key={label}>
-              <span className={"tile "+tone}><Icon size={21}/></span>{label}
-              <input type="file" aria-label={label} accept={accept} capture={i===0?"environment":undefined}
-                onChange={e=>{
-                  const file=e.target.files?.[0];
-                  if(file) {setAttachment(file.name);setAdding(false);}
-                }}/>
+              <span className={"tile " + tone}>
+                <Icon size={21} />
+              </span>
+              {label}
+              <input
+                type="file"
+                aria-label={label}
+                accept={accept}
+                capture={i === 0 ? "environment" : undefined}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setAttachment(file.name);
+                    setAdding(false);
+                  }
+                }}
+              />
             </label>
-          )}
+          ))}
         </Dialog>
       )}
     </section>
@@ -601,8 +634,13 @@ export function Account({
     );
   return (
     <>
-      <h2>{mode === "profile" ? "My profile" : "Personalise your learning"}</h2>
-      <p>Demo profile · Progress stays on this device.</p>
+      <div className="accountTitle">
+        <Image className="mobileOnly" alt="" width={54} height={54} src="/student.webp" />
+        <div>
+          <h2>{mode === "profile" ? "My profile" : "Personalise your learning"}</h2>
+          <p>Demo profile · Progress stays on this device.</p>
+        </div>
+      </div>
       {mode === "setup" && (
         <div className="chips">
           {["Individual", "School"].map((s, i) => (

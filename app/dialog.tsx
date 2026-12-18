@@ -27,9 +27,13 @@ export function Dialog({ label, close, back, children }: Props) {
       return;
     }
     node.dataset.closing = "true";
-    const exit = node.animate([{ transform: getComputedStyle(node).transform }, { transform: "translateY(100%)" }],
-      { duration: 190, easing: "ease-in", fill: "forwards" });
-    exit.onfinish = () => { if (node.open) close(); };
+    const exit = node.animate(
+      [{ transform: getComputedStyle(node).transform }, { transform: "translateY(100%)" }],
+      { duration: 190, easing: "ease-in", fill: "forwards" },
+    );
+    exit.onfinish = () => {
+      if (node.open) close();
+    };
   }
 
   function release(e: PointerEvent<HTMLDivElement>) {
@@ -48,33 +52,48 @@ export function Dialog({ label, close, back, children }: Props) {
   }
 
   return (
-    <dialog ref={ref} aria-label={label}
-      onCancel={e => {
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onCancel={(e) => {
         e.preventDefault();
         if (back) back();
         else dismiss();
       }}
-      onPointerDown={e => {outside.current = e.target === ref.current;}}
-      onClick={e => {if (outside.current && e.target === ref.current) dismiss();}}>
+      onPointerDown={(e) => {
+        outside.current = e.target === ref.current;
+      }}
+      onClick={(e) => {
+        if (outside.current && e.target === ref.current) dismiss();
+      }}
+    >
       <div className="sheetBar">
-        {back && <button className="icon sheetBack" aria-label="Back" onClick={back}><ChevronLeft/></button>}
-        <div className="grip" aria-hidden="true"
-          onPointerDown={e => {
+        {back && (
+          <button className="icon sheetBack" aria-label="Back" onClick={back}>
+            <ChevronLeft />
+          </button>
+        )}
+        <div
+          className="grip"
+          aria-hidden="true"
+          onPointerDown={(e) => {
             if (!e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current = { y: e.clientY, time: e.timeStamp, pointer: e.pointerId };
             ref.current!.style.transition = "none";
           }}
-          onPointerMove={e => {
+          onPointerMove={(e) => {
             const start = drag.current;
             if (!start || start.pointer !== e.pointerId) return;
-            ref.current!.style.transform = "translateY(" + Math.max(0, e.clientY-start.y) + "px)";
+            ref.current!.style.transform = "translateY(" + Math.max(0, e.clientY - start.y) + "px)";
           }}
           onPointerUp={release}
           onPointerCancel={release}
           onLostPointerCapture={release}
         />
-        <button className="icon close" aria-label="Close" onClick={dismiss}><X/></button>
+        <button className="icon close" aria-label="Close" onClick={dismiss}>
+          <X />
+        </button>
       </div>
       <div className="inner">{children}</div>
     </dialog>
