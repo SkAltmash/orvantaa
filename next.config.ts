@@ -1,20 +1,16 @@
 import type { NextConfig } from "next";
 
+const staticBuild = process.env.ORVANTAA_STATIC === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: false,
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
+  output: staticBuild ? "export" : undefined,
+  images: { unoptimized: true },
+  cacheComponents: !staticBuild,
+  partialPrefetching: !staticBuild,
 };
 
 export default nextConfig;
