@@ -1526,7 +1526,8 @@ details p {
 .sheetBar .close {
   z-index: 2;
 }
-.sheetSubject p, .accountTitle p {
+.sheetSubject p,
+.accountTitle p {
   margin-top: 8px;
 }
 
@@ -1829,29 +1830,31 @@ details p {
     font-size: 16px;
   }
   .accountTitle {
-    display:flex;
-    gap:12px;
-    align-items:center;
-    margin-bottom:6px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 6px;
   }
   .accountTitle img {
-    border-radius:50%;
-    background:#ffdfb3;
-    flex:none;
+    border-radius: 50%;
+    background: #ffdfb3;
+    flex: none;
   }
   .accountTitle p {
-    margin-top:4px;
-    font-size:13px;
-    line-height:1.4;
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.4;
   }
-  .inner .settings {gap:12px}
+  .inner .settings {
+    gap: 12px;
+  }
   .inner .settings .link {
-    justify-content:space-between;
-    padding:12px 14px;
-    background:#f0edff;
-    border-radius:14px;
-    color:#5c40bc;
-    font-size:14px;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: #f0edff;
+    border-radius: 14px;
+    color: #5c40bc;
+    font-size: 14px;
   }
   .settings label {
     min-height: 44px;
@@ -2050,9 +2053,6 @@ details p {
   }
   .tutorPage:has(.compose input:focus):not(.chatting) > img {
     width: 58px;
-  }
-  .tutorPage .inner p {
-    margin: 0;
   }
 }
 @media (max-width: 740px) {

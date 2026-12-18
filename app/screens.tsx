@@ -170,6 +170,9 @@ export function Quiz({
           {String.fromCharCode(65 + i)}. {c}
         </button>
       ))}
+      {num === l.questions.length - 1 && Object.keys(answers).length !== l.questions.length && (
+        <p>Answer every question to submit.</p>
+      )}
       <div className="buttonRow sheetActions">
         <button className="secondary" disabled={!num} onClick={() => setNum(num - 1)}>
           Previous
@@ -191,9 +194,6 @@ export function Quiz({
           </button>
         )}
       </div>
-      {num === l.questions.length - 1 && Object.keys(answers).length !== l.questions.length && (
-        <p>Answer every question to submit.</p>
-      )}
     </>
   );
 }
@@ -439,7 +439,12 @@ export function Tutor({ prompt, onPractice }: { prompt: string; onPractice: (i: 
         className="compose"
         onMouseDown={(event) => {
           // Keep the keyboard and send control in place until the tap completes.
-          if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
+          if (
+            event.currentTarget.contains(document.activeElement) &&
+            event.target instanceof Element &&
+            event.target.closest("button")
+          )
+            event.preventDefault();
         }}
         onSubmit={(e) => {
           e.preventDefault();
